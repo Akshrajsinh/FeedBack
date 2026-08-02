@@ -1,0 +1,218 @@
+{% extends "layouts/admin_base.html" %}
+
+{% block page_title %}System Overview Dashboard{% endblock %}
+
+{% block admin_content %}
+<!-- Top Metrics Cards Row -->
+<div class="row g-3 mb-4">
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card">
+      <div class="d-flex align-items-center justify-content-between">
+        <div>
+          <span class="text-muted small fw-bold uppercase">Total Sessions</span>
+          <h2 class="fw-extrabold mb-0 text-dark mt-1">{{ total_sessions }}</h2>
+          <span class="badge bg-primary-subtle text-primary mt-2">All Time</span>
+        </div>
+        <div class="stat-icon">
+          <i class="bi bi-calendar3"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card">
+      <div class="d-flex align-items-center justify-content-between">
+        <div>
+          <span class="text-muted small fw-bold">Active Sessions</span>
+          <h2 class="fw-extrabold mb-0 text-success mt-1">{{ active_sessions }}</h2>
+          <span class="badge bg-success-subtle text-success mt-2">Live Now</span>
+        </div>
+        <div class="stat-icon bg-success-subtle text-success">
+          <i class="bi bi-broadcast"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card">
+      <div class="d-flex align-items-center justify-content-between">
+        <div>
+          <span class="text-muted small fw-bold">Total Feedback Responses</span>
+          <h2 class="fw-extrabold mb-0 text-primary mt-1">{{ total_responses }}</h2>
+          <span class="badge bg-info-subtle text-info mt-2">+{{ today_responses }} Today</span>
+        </div>
+        <div class="stat-icon bg-info-subtle text-info">
+          <i class="bi bi-chat-left-quote-fill"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card">
+      <div class="d-flex align-items-center justify-content-between">
+        <div>
+          <span class="text-muted small fw-bold">Avg Feedback Score</span>
+          <h2 class="fw-extrabold mb-0 text-primary mt-1">{{ avg_feedback_score }}%</h2>
+          <span class="badge bg-primary-subtle text-primary mt-2">Satisfaction Index</span>
+        </div>
+        <div class="stat-icon">
+          <i class="bi bi-star-fill text-warning"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Secondary Metrics Cards Row -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="glass-card p-3 d-flex align-items-center gap-3">
+      <div class="bg-success text-white rounded-3 p-3">
+        <i class="bi bi-trophy-fill fs-3"></i>
+      </div>
+      <div>
+        <span class="text-muted extra-small uppercase fw-bold">Highest Rated Session</span>
+        <h6 class="fw-bold mb-0 text-truncate" style="max-width: 220px;">
+          {{ highest_session[0] if highest_session else 'N/A' }}
+        </h6>
+        <span class="text-success fw-bold small">{{ "%.1f"|format(highest_session[1]) if highest_session else '0.0' }}% Rating</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="glass-card p-3 d-flex align-items-center gap-3">
+      <div class="bg-warning text-white rounded-3 p-3">
+        <i class="bi bi-exclamation-triangle-fill fs-3"></i>
+      </div>
+      <div>
+        <span class="text-muted extra-small uppercase fw-bold">Lowest Rated Session</span>
+        <h6 class="fw-bold mb-0 text-truncate" style="max-width: 220px;">
+          {{ lowest_session[0] if lowest_session else 'N/A' }}
+        </h6>
+        <span class="text-warning fw-bold small">{{ "%.1f"|format(lowest_session[1]) if lowest_session else '0.0' }}% Rating</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="glass-card p-3 d-flex align-items-center gap-3">
+      <div class="bg-primary text-white rounded-3 p-3">
+        <i class="bi bi-qr-code fs-3"></i>
+      </div>
+      <div>
+        <span class="text-muted extra-small uppercase fw-bold">Total QR Codes Generated</span>
+        <h5 class="fw-bold mb-0">{{ total_qr_generated }} Active QRs</h5>
+        <span class="text-primary fw-semibold small">Ready for Scan</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Interactive Charts Grid -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="glass-card p-4 h-100">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-graph-up text-primary me-2"></i>Daily Feedback Submission Trend</h6>
+        <span class="badge bg-light text-secondary border">Last 7 Days</span>
+      </div>
+      <div style="height: 280px;">
+        <canvas id="dailyFeedbackChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="glass-card p-4 h-100">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-pie-chart-fill text-primary me-2"></i>Satisfaction Breakdown</h6>
+      </div>
+      <div style="height: 280px;">
+        <canvas id="satisfactionPieChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="glass-card p-4">
+      <h6 class="fw-bold mb-3 text-dark"><i class="bi bi-person-badge-fill text-primary me-2"></i>Top Faculty Ratings</h6>
+      <div style="height: 250px;">
+        <canvas id="facultyPerformanceChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="glass-card p-4">
+      <h6 class="fw-bold mb-3 text-dark"><i class="bi bi-building-fill text-primary me-2"></i>Department Performance Comparison</h6>
+      <div style="height: 250px;">
+        <canvas id="deptPerformanceChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Sessions Table -->
+<div class="glass-card p-4">
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-clock-history text-primary me-2"></i>Recent Feedback Sessions</h6>
+    <a href="{{ url_for('admin_sessions') }}" class="btn btn-sm btn-outline-primary rounded-pill">View All Sessions</a>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Session Title</th>
+          <th>Faculty</th>
+          <th>Department</th>
+          <th>Date</th>
+          <th>Status</th>
+          <th>Responses</th>
+          <th>Avg Score</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in recent_sessions %}
+        <tr>
+          <td class="fw-semibold">{{ s.title }}</td>
+          <td>{{ s.faculty_name }}</td>
+          <td><span class="badge bg-light text-dark border">{{ s.department }}</span></td>
+          <td>{{ s.session_date.strftime('%b %d, %Y') }}</td>
+          <td>
+            {% if s.status == 'Active' %}
+              <span class="badge bg-success">Active</span>
+            {% elif s.status == 'Closed' %}
+              <span class="badge bg-secondary">Closed</span>
+            {% else %}
+              <span class="badge bg-warning text-dark">Draft</span>
+            {% endif %}
+          </td>
+          <td class="fw-bold">{{ s.total_responses }}</td>
+          <td class="fw-bold text-primary">{{ s.average_score }}%</td>
+          <td>
+            <a href="{{ url_for('session_detail', session_id=s.id) }}" class="btn btn-sm btn-light"><i class="bi bi-eye"></i></a>
+            <a href="{{ url_for('view_qr_code', session_id=s.id) }}" class="btn btn-sm btn-light text-primary"><i class="bi bi-qr-code"></i></a>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="text-center text-muted py-4">No sessions created yet. Click "New Session" to start.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/dashboard_charts.js') }}"></script>
+{% endblock %}

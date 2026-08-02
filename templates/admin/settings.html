@@ -1,0 +1,280 @@
+{% extends "layouts/admin_base.html" %}
+
+{% block page_title %}System Settings & Audit Logs{% endblock %}
+
+{% block admin_content %}
+<div class="row g-4 animate-fade-in">
+  <!-- Left Column: Mail & System Settings -->
+  <div class="col-lg-7">
+    <div class="glass-card p-4 position-relative overflow-hidden">
+      <!-- Decorative Accent Line -->
+      <div class="position-absolute top-0 start-0 end-0" style="height: 4px; background: linear-gradient(90deg, #2563eb, #3b82f6, #6366f1);"></div>
+
+      <!-- General Config Header -->
+      <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+          <h6 class="fw-bold mb-1 text-dark d-flex align-items-center gap-2">
+            <i class="bi bi-sliders text-primary float-icon"></i> System & Email Configuration
+          </h6>
+          <span class="text-muted extra-small">Manage institution branding and automated notification settings</span>
+        </div>
+        
+        <!-- Animated Connection Pulse Badge -->
+        {% if settings.get('smtp_user') and settings.get('smtp_password') %}
+        <span class="badge bg-success-subtle text-success border border-success-subtle d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill">
+          <span class="pulse-dot success"></span> SMTP Connected
+        </span>
+        {% else %}
+        <span class="badge bg-warning-subtle text-warning border border-warning-subtle d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill">
+          <span class="pulse-dot warning"></span> SMTP Setup Pending
+        </span>
+        {% endif %}
+      </div>
+
+      <form method="POST" action="{{ url_for('admin_settings') }}" id="settingsForm">
+        <!-- Institution Name -->
+        <div class="mb-4">
+          <label class="form-label fw-semibold small text-secondary"><i class="bi bi-building me-1 text-primary"></i>Institution / College Name</label>
+          <input type="text" name="college_name" class="form-control form-control-lg fs-6" value="{{ settings.get('college_name') or college_name }}" required placeholder="e.g. Government Engineering College">
+        </div>
+
+        <!-- SMTP Mail Credentials Section -->
+        <div class="border-top pt-4 mt-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h6 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
+                <i class="bi bi-envelope-at-fill text-primary"></i> SMTP Mail Dispatcher
+              </h6>
+              <span class="text-muted extra-small">Select email provider or type your address directly</span>
+            </div>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 extra-small">Auto Server Detection</span>
+          </div>
+
+          <!-- Animated Email Provider Quick Chips -->
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <div class="provider-chip active" id="chipGmail" onclick="selectProvider('gmail')">
+              <i class="bi bi-google text-danger"></i> Gmail
+            </div>
+            <div class="provider-chip" id="chipOutlook" onclick="selectProvider('outlook')">
+              <i class="bi bi-microsoft text-primary"></i> Outlook
+            </div>
+            <div class="provider-chip" id="chipYahoo" onclick="selectProvider('yahoo')">
+              <i class="bi bi-envelope-paper-fill text-purple" style="color: #7e22ce;"></i> Yahoo
+            </div>
+            <div class="provider-chip" id="chipCustom" onclick="selectProvider('custom')">
+              <i class="bi bi-gear-fill text-secondary"></i> Custom Server
+            </div>
+          </div>
+
+          <!-- Informational Notice Card -->
+          <div class="alert alert-info py-2.5 px-3 small border-0 mb-3 d-flex align-items-center gap-2" style="background-color: #eff6ff; color: #1e40af; border-radius: 10px;">
+            <i class="bi bi-magic fs-5 text-primary"></i>
+            <div>
+              <strong>Instant Auto-Detect:</strong> Enter your <strong>Email Address</strong> & <strong>Password</strong>. Server settings are resolved automatically.
+            </div>
+          </div>
+
+          <!-- Email Address Input -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold small text-secondary"><i class="bi bi-envelope me-1 text-primary"></i>Sender Email Address</label>
+            <input type="email" id="smtpUserField" name="smtp_user" class="form-control" value="{{ settings.get('smtp_user') or '' }}" placeholder="e.g. yourname@gmail.com" oninput="detectProviderFromInput(this.value)">
+          </div>
+
+          <!-- Password / App Password Input -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold small text-secondary"><i class="bi bi-shield-lock me-1 text-primary"></i>Email Password / App Password</label>
+            <div class="input-group">
+              <input type="password" id="smtpPasswordInput" name="smtp_password" class="form-control" value="{{ settings.get('smtp_password', '') }}" placeholder="Enter Password or 16-character App Password">
+              <button class="btn btn-outline-secondary px-3" type="button" onclick="togglePasswordVisibility()" title="Toggle Password View">
+                <i class="bi bi-eye" id="togglePasswordIcon"></i>
+              </button>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-1">
+              <small class="text-muted extra-small">
+                <i class="bi bi-info-circle me-1"></i>For Gmail accounts, generate a 16-char <strong>App Password</strong> in Google Security.
+              </small>
+              <a href="https://myaccount.google.com/apppasswords" target="_blank" class="extra-small text-decoration-none text-primary fw-semibold">
+                Generate App Password <i class="bi bi-box-arrow-up-right extra-small"></i>
+              </a>
+            </div>
+          </div>
+
+          <!-- Advanced Host / Port Overrides (Collapsible) -->
+          <div class="mt-3">
+            <a class="text-decoration-none small text-secondary fw-semibold d-inline-flex align-items-center gap-1" data-bs-toggle="collapse" href="#advancedSmtp" role="button" aria-expanded="false">
+              <i class="bi bi-sliders2 me-1 text-primary"></i> Advanced Server Settings (Optional Override) <i class="bi bi-chevron-down extra-small ms-1"></i>
+            </a>
+            <div class="collapse mt-2" id="advancedSmtp">
+              <div class="p-3 bg-light rounded-3 border">
+                <div class="row g-2">
+                  <div class="col-md-8">
+                    <label class="form-label fw-semibold extra-small text-muted">SMTP Host Server</label>
+                    <input type="text" id="smtpHostField" name="smtp_host" class="form-control form-control-sm" value="{{ settings.get('smtp_host', '') }}" placeholder="Auto-detected (e.g. smtp.gmail.com)">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label fw-semibold extra-small text-muted">SMTP Port</label>
+                    <input type="text" id="smtpPortField" name="smtp_port" class="form-control form-control-sm" value="{{ settings.get('smtp_port', '587') }}" placeholder="587">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="d-flex align-items-center justify-content-between mt-4 pt-2 border-top">
+          <button type="submit" class="btn btn-primary-custom px-4 d-inline-flex align-items-center gap-2">
+            <i class="bi bi-check-circle-fill"></i> Save Settings
+          </button>
+          
+          {% if settings.get('smtp_user') %}
+          <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#testEmailModal">
+            <i class="bi bi-send-check-fill text-primary"></i> Send Test Email
+          </button>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Right Column: Audit Logs -->
+  <div class="col-lg-5">
+    <div class="glass-card p-4">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h6 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
+          <i class="bi bi-clock-history text-primary"></i> System Audit Logs
+        </h6>
+        <span class="badge bg-light text-muted border">Recent Activity</span>
+      </div>
+
+      <div class="list-group list-group-flush extra-small">
+        {% for log in logs %}
+        <div class="list-group-item bg-transparent px-0 py-2.5 border-bottom border-light">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-primary d-inline-flex align-items-center gap-1">
+              <i class="bi bi-record-circle text-primary extra-small"></i> {{ log.action }}
+            </span>
+            <span class="text-muted extra-small">{{ log.created_at.strftime('%b %d, %H:%M') }}</span>
+          </div>
+          <div class="text-secondary mt-1 ps-3">{{ log.details }}</div>
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted">
+          <i class="bi bi-inbox fs-3 d-block mb-1 text-light"></i>
+          <span class="small">No audit logs recorded yet.</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Test Email Modal -->
+<div class="modal fade" id="testEmailModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+      <div class="modal-header border-0 py-3 text-white" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);">
+        <h6 class="modal-title fw-bold text-white d-flex align-items-center gap-2 mb-0">
+          <i class="bi bi-send-check fs-5"></i> Test SMTP Connection
+        </h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="POST" action="{{ url_for('admin_settings') }}" id="testEmailForm" onsubmit="showTestSpinner()">
+        <input type="hidden" name="action_type" value="test_email">
+        <div class="modal-body p-4">
+          <p class="small text-secondary mb-3">
+            Send an instant test email to verify that your configured sender account (<strong>{{ settings.get('smtp_user', '') }}</strong>) can connect to the SMTP server.
+          </p>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small text-secondary">Recipient Email Address</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light text-muted"><i class="bi bi-envelope"></i></span>
+              <input type="email" name="test_email" class="form-control" value="{{ current_user.email }}" required placeholder="recipient@example.com">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-0 bg-light py-2.5 px-4">
+          <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" id="sendTestBtn" class="btn btn-sm btn-primary-custom rounded-pill px-4 d-inline-flex align-items-center gap-2">
+            <i class="bi bi-send-fill" id="sendTestIcon"></i> <span id="sendTestText">Send Verification Email</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function togglePasswordVisibility() {
+  const pwdInput = document.getElementById('smtpPasswordInput');
+  const icon = document.getElementById('togglePasswordIcon');
+  if (pwdInput.type === 'password') {
+    pwdInput.type = 'text';
+    icon.classList.remove('bi-eye');
+    icon.classList.add('bi-eye-slash');
+  } else {
+    pwdInput.type = 'password';
+    icon.classList.remove('bi-eye-slash');
+    icon.classList.add('bi-eye');
+  }
+}
+
+function selectProvider(provider) {
+  document.querySelectorAll('.provider-chip').forEach(c => c.classList.remove('active'));
+  
+  const hostField = document.getElementById('smtpHostField');
+  const portField = document.getElementById('smtpPortField');
+  const userField = document.getElementById('smtpUserField');
+
+  if (provider === 'gmail') {
+    document.getElementById('chipGmail').classList.add('active');
+    hostField.value = 'smtp.gmail.com';
+    portField.value = '587';
+    if (!userField.value || !userField.value.includes('@')) {
+      userField.placeholder = 'yourname@gmail.com';
+    }
+  } else if (provider === 'outlook') {
+    document.getElementById('chipOutlook').classList.add('active');
+    hostField.value = 'smtp.office365.com';
+    portField.value = '587';
+    if (!userField.value || !userField.value.includes('@')) {
+      userField.placeholder = 'yourname@outlook.com';
+    }
+  } else if (provider === 'yahoo') {
+    document.getElementById('chipYahoo').classList.add('active');
+    hostField.value = 'smtp.mail.yahoo.com';
+    portField.value = '587';
+    if (!userField.value || !userField.value.includes('@')) {
+      userField.placeholder = 'yourname@yahoo.com';
+    }
+  } else if (provider === 'custom') {
+    document.getElementById('chipCustom').classList.add('active');
+    hostField.value = '';
+    portField.value = '587';
+    userField.placeholder = 'email@yourdomain.com';
+  }
+}
+
+function detectProviderFromInput(val) {
+  if (!val || !val.includes('@')) return;
+  const domain = val.split('@')[1].toLowerCase();
+  if (domain.includes('gmail')) {
+    selectProvider('gmail');
+  } else if (domain.includes('outlook') || domain.includes('hotmail') || domain.includes('live')) {
+    selectProvider('outlook');
+  } else if (domain.includes('yahoo')) {
+    selectProvider('yahoo');
+  }
+}
+
+function showTestSpinner() {
+  const btn = document.getElementById('sendTestBtn');
+  const icon = document.getElementById('togglePasswordIcon');
+  const text = document.getElementById('sendTestText');
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Sending Test Email...`;
+}
+</script>
+{% endblock %}
+
+

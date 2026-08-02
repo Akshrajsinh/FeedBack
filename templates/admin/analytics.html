@@ -1,0 +1,140 @@
+{% extends "layouts/admin_base.html" %}
+
+{% block page_title %}Session Analytics & Insights{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+  <div>
+    <h5 class="fw-bold mb-1">Session Analytics Breakdown</h5>
+    <p class="text-muted small mb-0">Deep dive performance evaluation metrics per session</p>
+  </div>
+
+  <form method="GET" action="{{ url_for('session_analytics') }}" class="d-flex align-items-center gap-2">
+    <select name="session_id" class="form-select border-primary" onchange="this.form.submit()">
+      {% for s in sessions %}
+        <option value="{{ s.id }}" {% if target_session and target_session.id == s.id %}selected{% endif %}>
+          {{ s.title }} ({{ s.faculty_name }})
+        </option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+{% if target_session %}
+<div class="glass-card p-4 mb-4">
+  <div class="d-flex align-items-center justify-content-between">
+    <div>
+      <span class="badge bg-primary mb-1"><code>{{ target_session.session_code }}</code></span>
+      <h4 class="fw-bold mb-1 text-dark">{{ target_session.title }}</h4>
+      <p class="text-muted small mb-0">{{ target_session.event_name }} • Faculty: {{ target_session.faculty_name }} • Dept: {{ target_session.department }}</p>
+    </div>
+    <div class="text-end">
+      <span class="text-muted extra-small uppercase fw-bold">Overall Average Score</span>
+      <h2 class="fw-extrabold text-primary mb-0">{{ metrics.avg_score }}%</h2>
+    </div>
+  </div>
+</div>
+
+<!-- Detailed Metrics Row -->
+<div class="row g-3 mb-4">
+  <div class="col-md-2.4 col-6">
+    <div class="stat-card text-center">
+      <span class="text-muted extra-small fw-bold">TOTAL RESPONSES</span>
+      <h3 class="fw-bold mb-0 mt-1">{{ metrics.total_responses }}</h3>
+    </div>
+  </div>
+  <div class="col-md-2.4 col-6">
+    <div class="stat-card text-center">
+      <span class="text-muted extra-small fw-bold">AVERAGE SCORE</span>
+      <h3 class="fw-bold text-primary mb-0 mt-1">{{ metrics.avg_score }}%</h3>
+    </div>
+  </div>
+  <div class="col-md-2.4 col-6">
+    <div class="stat-card text-center">
+      <span class="text-muted extra-small fw-bold">HIGHEST SCORE</span>
+      <h3 class="fw-bold text-success mb-0 mt-1">{{ metrics.highest_score }}%</h3>
+    </div>
+  </div>
+  <div class="col-md-2.4 col-6">
+    <div class="stat-card text-center">
+      <span class="text-muted extra-small fw-bold">LOWEST SCORE</span>
+      <h3 class="fw-bold text-warning mb-0 mt-1">{{ metrics.lowest_score }}%</h3>
+    </div>
+  </div>
+  <div class="col-md-2.4 col-6">
+    <div class="stat-card text-center">
+      <span class="text-muted extra-small fw-bold">MEDIAN SCORE</span>
+      <h3 class="fw-bold text-info mb-0 mt-1">{{ metrics.median_score }}%</h3>
+    </div>
+  </div>
+</div>
+
+<!-- Distribution Charts -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="glass-card p-4">
+      <h6 class="fw-bold mb-3 text-dark"><i class="bi bi-pie-chart text-primary me-2"></i>Performance Label Distribution</h6>
+      <div style="height: 260px;">
+        <canvas id="sessionPieChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="glass-card p-4">
+      <h6 class="fw-bold mb-3 text-dark"><i class="bi bi-bar-chart-steps text-primary me-2"></i>Satisfaction Breakdown</h6>
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Performance Rating</th>
+            <th>Participants</th>
+            <th>Percentage</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for label, count in metrics.distribution.items() %}
+          <tr>
+            <td><span class="badge bg-light text-dark border">{{ label }}</span></td>
+            <td class="fw-bold">{{ count }}</td>
+            <td>
+              {% set pct = (count / metrics.total_responses * 100) if metrics.total_responses > 0 else 0 %}
+              <div class="progress" style="height: 8px;">
+                <div class="progress-bar bg-primary" style="width: {{ pct }}%;"></div>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const ctx = document.getElementById('sessionPieChart');
+  if (ctx && typeof Chart !== 'undefined') {
+    new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Excellent', 'Good', 'Average', 'Poor', 'Very Poor'],
+        datasets: [{
+          data: [
+            {{ metrics.distribution['Excellent'] }},
+            {{ metrics.distribution['Good'] }},
+            {{ metrics.distribution['Average'] }},
+            {{ metrics.distribution['Poor'] }},
+            {{ metrics.distribution['Very Poor'] }}
+          ],
+          backgroundColor: ['#16a34a', '#2563eb', '#ca8a04', '#ea580c', '#dc2626']
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+  }
+});
+</script>
+{% endblock %}

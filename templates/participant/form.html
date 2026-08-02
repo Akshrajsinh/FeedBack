@@ -1,0 +1,212 @@
+{% extends "layouts/participant_base.html" %}
+
+{% block title %}Feedback Form • {{ session.title }}{% endblock %}
+
+{% block participant_content %}
+<div class="card glass-card border-0 shadow-lg p-4 p-md-5">
+  <div class="border-bottom pb-3 mb-3 text-center">
+    <h4 class="fw-bold text-dark mb-1">{{ session.title }}</h4>
+    <span class="text-muted small">Faculty: {{ session.faculty_name }} • {{ session.department }}</span>
+  </div>
+
+  <!-- Animated Progress Stepper Header -->
+  <div class="mb-4">
+    <div class="d-flex align-items-center justify-content-between mb-2">
+      <span class="badge bg-primary-subtle text-primary border border-primary-subtle step-indicator-badge" id="stepCounterBadge">
+        Step 1 of {{ questions|length + 1 }}
+      </span>
+      <span class="extra-small fw-bold text-secondary" id="stepPercentText">
+        0% Completed
+      </span>
+    </div>
+    <div class="progress rounded-pill shadow-sm" style="height: 8px;">
+      <div id="formProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" style="width: 0%;"></div>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('participant_form', token=session.token) }}" id="feedbackForm">
+    <!-- Browser Token for Duplicate Protection -->
+    <input type="hidden" name="browser_token" id="browser_token" value="">
+
+    <!-- STEP 0: Participant Identity Info -->
+    <div class="form-step-card active-step" id="step-0" data-step="0">
+      <div class="card border-0 bg-light p-4 rounded-4 border mb-3">
+        <h5 class="fw-bold text-primary mb-2"><i class="bi bi-person-lines-fill me-2"></i>Welcome! Let's get started</h5>
+        <p class="text-muted small mb-4">Please provide your basic details before starting the evaluation questionnaire.</p>
+
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label fw-semibold small">Full Name <span class="text-danger">*</span></label>
+            <input type="text" name="full_name" id="input_full_name" class="form-control form-control-lg" placeholder="e.g. John Doe" required>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Enrollment / Roll No (Optional)</label>
+            <input type="text" name="enrollment_no" class="form-control" placeholder="e.g. 2024CS101">
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Email Address (Optional)</label>
+            <input type="email" name="email" class="form-control" placeholder="john@student.edu">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUESTIONS STEPS (1 to N: ONE QUESTION PER STEP) -->
+    {% for q in questions %}
+    <div class="form-step-card" id="step-{{ loop.index }}" data-step="{{ loop.index }}" data-qid="{{ q.id }}">
+      <div class="card border-0 shadow-sm p-4 p-md-5 rounded-4 bg-white">
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <span class="badge bg-primary rounded-pill">Question {{ loop.index }} of {{ questions|length }}</span>
+          {% if q.is_required %}
+            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Required</span>
+          {% else %}
+            <span class="badge bg-light text-muted border">Optional</span>
+          {% endif %}
+        </div>
+
+        <h5 class="fw-bold text-dark mb-4 lh-base">
+          {{ q.question_text }}
+        </h5>
+
+        <!-- 5-Star Rating -->
+        {% if q.question_type == 'rating_star' %}
+          <div class="star-rating-container my-3 text-center">
+            <input type="radio" id="star5_{{ q.id }}" name="q_{{ q.id }}" value="5">
+            <label for="star5_{{ q.id }}" title="5 stars"><i class="bi bi-star-fill"></i></label>
+            <input type="radio" id="star4_{{ q.id }}" name="q_{{ q.id }}" value="4">
+            <label for="star4_{{ q.id }}" title="4 stars"><i class="bi bi-star-fill"></i></label>
+            <input type="radio" id="star3_{{ q.id }}" name="q_{{ q.id }}" value="3">
+            <label for="star3_{{ q.id }}" title="3 stars"><i class="bi bi-star-fill"></i></label>
+            <input type="radio" id="star2_{{ q.id }}" name="q_{{ q.id }}" value="2">
+            <label for="star2_{{ q.id }}" title="2 stars"><i class="bi bi-star-fill"></i></label>
+            <input type="radio" id="star1_{{ q.id }}" name="q_{{ q.id }}" value="1">
+            <label for="star1_{{ q.id }}" title="1 star"><i class="bi bi-star-fill"></i></label>
+          </div>
+
+        <!-- Emoji Rating -->
+        {% elif q.question_type == 'rating_emoji' %}
+          <div class="emoji-rating-container my-3">
+            <label class="emoji-option">
+              <input type="radio" name="q_{{ q.id }}" value="1">
+              <span class="emoji-box">😡</span>
+              <span class="emoji-label">Very Poor</span>
+            </label>
+            <label class="emoji-option">
+              <input type="radio" name="q_{{ q.id }}" value="2">
+              <span class="emoji-box">🙁</span>
+              <span class="emoji-label">Poor</span>
+            </label>
+            <label class="emoji-option">
+              <input type="radio" name="q_{{ q.id }}" value="3">
+              <span class="emoji-box">😐</span>
+              <span class="emoji-label">Average</span>
+            </label>
+            <label class="emoji-option">
+              <input type="radio" name="q_{{ q.id }}" value="4">
+              <span class="emoji-box">🙂</span>
+              <span class="emoji-label">Good</span>
+            </label>
+            <label class="emoji-option">
+              <input type="radio" name="q_{{ q.id }}" value="5">
+              <span class="emoji-box">😍</span>
+              <span class="emoji-label">Excellent</span>
+            </label>
+          </div>
+
+        <!-- 0 to 100% Scroll Panel / Slider -->
+        {% elif q.question_type == 'percentage_slider' %}
+          <div class="my-3 p-4 bg-light rounded-4 border">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <span class="small fw-bold text-muted">0% (Poor)</span>
+              <span class="badge bg-primary fs-4 px-3 py-2 shadow-sm" id="slider_badge_{{ q.id }}">50%</span>
+              <span class="small fw-bold text-muted">100% (Excellent)</span>
+            </div>
+            <input type="range" class="form-range py-2" name="q_{{ q.id }}" id="slider_input_{{ q.id }}" min="0" max="100" value="50" oninput="document.getElementById('slider_badge_{{ q.id }}').innerText = this.value + '%'">
+            <div class="d-flex justify-content-between extra-small text-secondary mt-1">
+              <span>0%</span>
+              <span>25%</span>
+              <span>50%</span>
+              <span>75%</span>
+              <span>100%</span>
+            </div>
+          </div>
+
+        <!-- Yes / No -->
+        {% elif q.question_type == 'yes_no' %}
+          <div class="d-flex justify-content-center gap-4 my-4">
+            <div class="form-check form-check-inline m-0">
+              <input class="btn-check" type="radio" name="q_{{ q.id }}" id="yn_yes_{{ q.id }}" value="Yes">
+              <label class="btn btn-outline-success btn-lg px-4 py-3 rounded-3 fw-bold" for="yn_yes_{{ q.id }}"><i class="bi bi-hand-thumbs-up-fill me-2"></i> Yes</label>
+            </div>
+            <div class="form-check form-check-inline m-0">
+              <input class="btn-check" type="radio" name="q_{{ q.id }}" id="yn_no_{{ q.id }}" value="No">
+              <label class="btn btn-outline-danger btn-lg px-4 py-3 rounded-3 fw-bold" for="yn_no_{{ q.id }}"><i class="bi bi-hand-thumbs-down-fill me-2"></i> No</label>
+            </div>
+          </div>
+
+        <!-- Multiple Choice -->
+        {% elif q.question_type == 'multiple_choice' %}
+          <div class="vstack gap-2 my-2">
+            {% for opt in q.options %}
+            <div class="form-check p-3 bg-light rounded-3 border">
+              <input class="form-check-input ms-0 me-3" type="radio" name="q_{{ q.id }}" id="opt_{{ opt.id }}" value="{{ opt.option_text }}">
+              <label class="form-check-label fw-semibold text-dark cursor-pointer" for="opt_{{ opt.id }}">{{ opt.option_text }}</label>
+            </div>
+            {% endfor %}
+          </div>
+
+        <!-- Checkbox -->
+        {% elif q.question_type == 'checkbox' %}
+          <div class="vstack gap-2 my-2">
+            {% for opt in q.options %}
+            <div class="form-check p-3 bg-light rounded-3 border">
+              <input class="form-check-input ms-0 me-3" type="checkbox" name="q_{{ q.id }}" id="opt_{{ opt.id }}" value="{{ opt.option_text }}">
+              <label class="form-check-label fw-semibold text-dark cursor-pointer" for="opt_{{ opt.id }}">{{ opt.option_text }}</label>
+            </div>
+            {% endfor %}
+          </div>
+
+        <!-- Dropdown -->
+        {% elif q.question_type == 'dropdown' %}
+          <select name="q_{{ q.id }}" class="form-select form-select-lg my-3">
+            <option value="">Choose an option...</option>
+            {% for opt in q.options %}
+              <option value="{{ opt.option_text }}">{{ opt.option_text }}</option>
+            {% endfor %}
+          </select>
+
+        <!-- Short Answer -->
+        {% elif q.question_type == 'short_answer' %}
+          <input type="text" name="q_{{ q.id }}" class="form-control form-control-lg my-3" placeholder="Type your answer...">
+
+        <!-- Paragraph -->
+        {% else %}
+          <textarea name="q_{{ q.id }}" class="form-control form-control-lg my-3" rows="4" placeholder="Provide detailed response or feedback..."></textarea>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+
+    <!-- Stepper Navigation Footer -->
+    <div class="d-flex align-items-center justify-content-between mt-4 pt-3 border-top">
+      <button type="button" class="btn btn-outline-secondary btn-lg rounded-3 px-4" id="prevStepBtn" onclick="navigateStep(-1)" disabled>
+        <i class="bi bi-arrow-left me-1"></i> Back
+      </button>
+
+      <button type="button" class="btn btn-primary-custom btn-lg rounded-3 px-4 shadow" id="nextStepBtn" onclick="navigateStep(1)">
+        Next <i class="bi bi-arrow-right ms-1"></i>
+      </button>
+
+      <button type="submit" class="btn btn-success btn-lg rounded-3 px-4 shadow fw-bold d-none" id="submitFormBtn">
+        <i class="bi bi-send-fill me-1"></i> Submit Live Feedback
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/participant.js') }}"></script>
+{% endblock %}

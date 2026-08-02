@@ -1,0 +1,76 @@
+{% extends "layouts/admin_base.html" %}
+
+{% block page_title %}Session QR Code & Portal Link{% endblock %}
+
+{% block admin_content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="glass-card p-4 p-md-5 text-center">
+      <div class="d-flex align-items-center justify-content-between mb-4 pb-3 border-bottom text-start">
+        <div>
+          <h5 class="fw-bold mb-1 text-dark">{{ session.title }}</h5>
+          <span class="text-muted small">Faculty: {{ session.faculty_name }} • {{ session.department }}</span>
+        </div>
+        <a href="{{ url_for('session_detail', session_id=session.id) }}" class="btn btn-outline-secondary btn-sm no-print">
+          <i class="bi bi-arrow-left me-1"></i> Back to Session
+        </a>
+      </div>
+
+      <!-- Printable QR Display Card -->
+      <div class="printable-qr-card bg-white p-4 rounded-4 shadow-sm border mx-auto mb-4" style="max-width: 420px;">
+        <div class="brand-badge mb-3 text-primary fw-bold small">
+          <i class="bi bi-qr-code-scan me-1"></i> {{ college_name }}
+        </div>
+        <h5 class="fw-bold text-dark mb-1">{{ session.title }}</h5>
+        <p class="text-muted extra-small mb-3">Scan with your smartphone camera to submit live feedback</p>
+
+        <!-- QR Code Image -->
+        <div class="p-3 bg-light rounded-3 d-inline-block border mb-3">
+          <img src="{{ url_for('static', filename=session.qr_image_path) }}" alt="Session QR Code" class="img-fluid" style="width: 240px; height: 240px;">
+        </div>
+
+        <div class="text-secondary extra-small fw-semibold">
+          Code: <code>{{ session.session_code }}</code> | Token: <code>{{ session.token[:8] }}...</code>
+        </div>
+      </div>
+
+      <!-- Live Participant URL Box -->
+      <div class="mb-4 no-print" style="max-width: 540px; margin: 0 auto;">
+        <label class="form-label fw-semibold small text-muted">Direct Session Feedback URL</label>
+        <div class="input-group">
+          <input type="text" id="sessionUrlInput" class="form-control text-center font-monospace bg-white" value="{{ session_url }}" readonly>
+          <button class="btn btn-primary-custom" type="button" onclick="copyToClipboard('{{ session_url }}')">
+            <i class="bi bi-clipboard me-1"></i> Copy Link
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="d-flex flex-wrap align-items-center justify-content-center gap-3 no-print">
+        <a href="{{ url_for('static', filename=session.qr_image_path) }}" download="QR_{{ session.session_code }}.png" class="btn btn-outline-primary">
+          <i class="bi bi-download me-1"></i> Download PNG
+        </a>
+
+        <a href="{{ url_for('static', filename='qr/qr_' ~ session.token ~ '.svg') }}" download="QR_{{ session.session_code }}.svg" class="btn btn-outline-primary">
+          <i class="bi bi-filetype-svg me-1"></i> Download SVG
+        </a>
+
+        <button type="button" class="btn btn-outline-dark" onclick="window.print()">
+          <i class="bi bi-printer me-1"></i> Print Poster
+        </button>
+
+        <button type="button" class="btn btn-outline-info" onclick="copyToClipboard('{{ session_url }}')">
+          <i class="bi bi-share me-1"></i> Share QR
+        </button>
+
+        <form method="POST" action="{{ url_for('regenerate_qr', session_id=session.id) }}" class="d-inline">
+          <button type="submit" class="btn btn-outline-warning" onclick="return confirm('Regenerate QR token? Existing printed QR codes will be expired.')">
+            <i class="bi bi-arrow-repeat me-1"></i> Regenerate QR
+          </button>
+        </form>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

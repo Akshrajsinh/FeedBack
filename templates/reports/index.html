@@ -1,0 +1,115 @@
+{% extends "layouts/admin_base.html" %}
+
+{% block page_title %}Feedback Evaluation Reports{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+  <div>
+    <h5 class="fw-bold mb-1">Feedback Reports Datatable</h5>
+    <p class="text-muted small mb-0">Search, filter, analyze, and export participant feedback records</p>
+  </div>
+
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('export_reports_excel') }}" class="btn btn-outline-success btn-sm">
+      <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
+    </a>
+    <a href="{{ url_for('export_reports_csv') }}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-file-earmark-text me-1"></i> Export CSV
+    </a>
+    <button class="btn btn-outline-dark btn-sm" onclick="window.print()">
+      <i class="bi bi-printer me-1"></i> Print Table
+    </button>
+  </div>
+</div>
+
+<!-- Filters Bar -->
+<div class="glass-card p-3 mb-4">
+  <form method="GET" action="{{ url_for('admin_reports') }}" class="row g-2 align-items-center">
+    <div class="col-md-3">
+      <label class="form-label extra-small text-muted fw-bold mb-1">Time Period Filter</label>
+      <select name="date_filter" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="all" {% if current_date_filter == 'all' %}selected{% endif %}>All Time</option>
+        <option value="today" {% if current_date_filter == 'today' %}selected{% endif %}>Today</option>
+        <option value="week" {% if current_date_filter == 'week' %}selected{% endif %}>This Week (Last 7 Days)</option>
+        <option value="month" {% if current_date_filter == 'month' %}selected{% endif %}>This Month (Last 30 Days)</option>
+      </select>
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label extra-small text-muted fw-bold mb-1">Department</label>
+      <select name="department" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="all">All Departments</option>
+        {% for d in departments %}
+          <option value="{{ d }}" {% if current_dept == d %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label extra-small text-muted fw-bold mb-1">Faculty Member</label>
+      <select name="faculty" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="all">All Faculty</option>
+        {% for f in faculties %}
+          <option value="{{ f }}" {% if current_faculty == f %}selected{% endif %}>{{ f }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="col-md-3 d-flex align-items-end">
+      <a href="{{ url_for('admin_reports') }}" class="btn btn-sm btn-light border w-100 mt-3">Reset Filters</a>
+    </div>
+  </form>
+</div>
+
+<!-- DataTable Reports -->
+<div class="glass-card p-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle datatable-custom w-100">
+      <thead class="table-light">
+        <tr>
+          <th>Participant Name</th>
+          <th>Session Title</th>
+          <th>Faculty</th>
+          <th>Department</th>
+          <th>Score (%)</th>
+          <th>Performance Label</th>
+          <th>Submission Date</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for fb in feedbacks %}
+        <tr>
+          <td>
+            <div class="fw-bold text-dark">{{ fb.participant.full_name }}</div>
+            <div class="extra-small text-muted">{{ fb.participant.enrollment_no or 'N/A' }}</div>
+          </td>
+          <td class="fw-semibold">{{ fb.session.title }}</td>
+          <td class="small">{{ fb.session.faculty_name }}</td>
+          <td><span class="badge bg-light text-dark border">{{ fb.session.department }}</span></td>
+          <td class="fw-extrabold text-primary fs-6">{{ fb.overall_score }}%</td>
+          <td>
+            {% set lbl = fb.performance_label.lower().replace(' ', '') %}
+            <span class="badge badge-score-{{ lbl }}">{{ fb.performance_label }}</span>
+          </td>
+          <td class="small text-secondary">{{ fb.submitted_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td class="text-end">
+            <a href="{{ url_for('individual_report', feedback_id=fb.id) }}" class="btn btn-sm btn-light border" title="View Report">
+              <i class="bi bi-eye"></i>
+            </a>
+            <a href="{{ url_for('download_individual_pdf', feedback_id=fb.id) }}" class="btn btn-sm btn-light text-primary border" title="PDF Download">
+              <i class="bi bi-file-earmark-pdf"></i>
+            </a>
+            <form id="delete-fb-form-{{ fb.id }}" method="POST" action="{{ url_for('delete_feedback', feedback_id=fb.id) }}" class="d-inline">
+              <button type="button" class="btn btn-sm btn-light text-danger border" onclick="confirmDelete('delete-fb-form-{{ fb.id }}', 'Feedback Record')">
+                <i class="bi bi-trash"></i>
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "layouts/participant_base.html" %}
+
+{% block title %}Live Feedback • {{ session.title }}{% endblock %}
+
+{% block participant_content %}
+<div class="card glass-card border-0 shadow-lg p-4 p-md-5 text-center">
+  <div class="mb-3">
+    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 rounded-pill">
+      <i class="bi bi-broadcast me-1"></i> Live Feedback Session
+    </span>
+  </div>
+
+  <h3 class="fw-bold text-dark mb-2">{{ session.title }}</h3>
+  <p class="text-muted small mb-4">{{ session.event_name }}</p>
+
+  <div class="bg-light p-3 rounded-4 border text-start mb-4">
+    <div class="row g-2 extra-small">
+      <div class="col-6"><span class="text-muted">Faculty / Speaker:</span> <div class="fw-bold text-dark fs-6">{{ session.faculty_name }}</div></div>
+      <div class="col-6"><span class="text-muted">Subject:</span> <div class="fw-bold text-dark fs-6">{{ session.subject }}</div></div>
+      <div class="col-6"><span class="text-muted">Department:</span> <div class="fw-semibold text-secondary">{{ session.department }} ({{ session.semester }})</div></div>
+      <div class="col-6"><span class="text-muted">Venue & Date:</span> <div class="fw-semibold text-secondary">{{ session.venue }} • {{ session.session_date.strftime('%d %b %Y') }}</div></div>
+    </div>
+  </div>
+
+  <a href="{{ url_for('participant_form', token=session.token) }}" class="btn btn-primary-custom btn-lg w-100 py-3 rounded-3 shadow">
+    Start Live Feedback Evaluation <i class="bi bi-arrow-right ms-2"></i>
+  </a>
+</div>
+{% endblock %}

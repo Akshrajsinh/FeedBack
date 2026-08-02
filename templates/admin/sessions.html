@@ -1,0 +1,107 @@
+{% extends "layouts/admin_base.html" %}
+
+{% block page_title %}Session Management{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+  <div>
+    <h5 class="fw-bold mb-1">Feedback Sessions</h5>
+    <p class="text-muted small mb-0">Create, configure, and monitor feedback evaluation sessions</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('create_session') }}" class="btn btn-primary-custom">
+      <i class="bi bi-plus-lg me-1"></i> Create Session
+    </a>
+  </div>
+</div>
+
+<!-- Filter Tabs -->
+<div class="mb-4">
+  <div class="btn-group bg-white p-1 rounded-pill border shadow-sm" role="group">
+    <a href="{{ url_for('admin_sessions', status='all') }}" class="btn btn-sm rounded-pill px-3 {% if current_filter == 'all' %}btn-primary{% else %}btn-light{% endif %}">All Sessions</a>
+    <a href="{{ url_for('admin_sessions', status='Active') }}" class="btn btn-sm rounded-pill px-3 {% if current_filter == 'Active' %}btn-primary{% else %}btn-light{% endif %}">Active</a>
+    <a href="{{ url_for('admin_sessions', status='Closed') }}" class="btn btn-sm rounded-pill px-3 {% if current_filter == 'Closed' %}btn-primary{% else %}btn-light{% endif %}">Closed</a>
+    <a href="{{ url_for('admin_sessions', status='Draft') }}" class="btn btn-sm rounded-pill px-3 {% if current_filter == 'Draft' %}btn-primary{% else %}btn-light{% endif %}">Drafts</a>
+  </div>
+</div>
+
+<!-- Sessions Grid / DataTable -->
+<div class="glass-card p-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle datatable-custom w-100">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Session Title</th>
+          <th>Faculty & Dept</th>
+          <th>Date & Time</th>
+          <th>Venue</th>
+          <th>Status</th>
+          <th>Responses</th>
+          <th>Avg Score</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sessions %}
+        <tr>
+          <td class="fw-bold text-secondary"><code>{{ s.session_code }}</code></td>
+          <td>
+            <a href="{{ url_for('session_detail', session_id=s.id) }}" class="fw-bold text-dark text-decoration-none hover-primary">
+              {{ s.title }}
+            </a>
+            <div class="extra-small text-muted">{{ s.event_name }} • {{ s.subject }}</div>
+          </td>
+          <td>
+            <div class="fw-semibold">{{ s.faculty_name }}</div>
+            <span class="badge bg-light text-muted border">{{ s.department }}</span>
+          </td>
+          <td>
+            <div class="small fw-semibold">{{ s.session_date.strftime('%d %b %Y') }}</div>
+            <div class="extra-small text-muted">{{ s.start_time }} - {{ s.end_time }}</div>
+          </td>
+          <td><span class="small text-secondary"><i class="bi bi-geo-alt me-1"></i>{{ s.venue }}</span></td>
+          <td>
+            {% if s.status == 'Active' %}
+              <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+            {% elif s.status == 'Closed' %}
+              <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Closed</span>
+            {% else %}
+              <span class="badge bg-warning-subtle text-warning border border-warning-subtle">Draft</span>
+            {% endif %}
+          </td>
+          <td class="fw-bold text-center">{{ s.total_responses }}</td>
+          <td class="fw-bold text-primary">{{ s.average_score }}%</td>
+          <td class="text-end">
+            <div class="dropdown">
+              <button class="btn btn-sm btn-light border" type="button" data-bs-toggle="dropdown">
+                <i class="bi bi-three-dots-vertical"></i>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                <li><a class="dropdown-item" href="{{ url_for('session_detail', session_id=s.id) }}"><i class="bi bi-eye me-2"></i> View Details</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('question_builder', session_id=s.id) }}"><i class="bi bi-ui-checks me-2"></i> Question Builder</a></li>
+                <li><a class="dropdown-item text-primary" href="{{ url_for('view_qr_code', session_id=s.id) }}"><i class="bi bi-qr-code me-2"></i> QR Code</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('edit_session', session_id=s.id) }}"><i class="bi bi-pencil me-2"></i> Edit Session</a></li>
+                <li>
+                  <form method="POST" action="{{ url_for('duplicate_session', session_id=s.id) }}" class="d-inline">
+                    <button type="submit" class="dropdown-item"><i class="bi bi-copy me-2"></i> Duplicate</button>
+                  </form>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                  <form id="delete-session-form-{{ s.id }}" method="POST" action="{{ url_for('delete_session', session_id=s.id) }}">
+                    <button type="button" class="dropdown-item text-danger" onclick="confirmDelete('delete-session-form-{{ s.id }}', 'Session')">
+                      <i class="bi bi-trash me-2"></i> Delete Session
+                    </button>
+                  </form>
+                </li>
+              </ul>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

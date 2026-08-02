@@ -1,0 +1,174 @@
+{% extends "layouts/admin_base.html" %}
+
+{% block page_title %}User Management{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+  <div>
+    <h5 class="fw-bold mb-1">System Users & Accounts</h5>
+    <p class="text-muted small mb-0">Create new user accounts, dispatch login credentials via email, and manage access roles</p>
+  </div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary-custom" data-bs-toggle="modal" data-bs-target="#createUserModal">
+      <i class="bi bi-person-plus-fill me-1"></i> Create New User
+    </button>
+  </div>
+</div>
+
+<div class="glass-card p-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle datatable-custom w-100">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Username</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Sessions Created</th>
+          <th>Joined Date</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width:36px; height:36px;">
+                {{ u.full_name[0].upper() if u.full_name else 'U' }}
+              </div>
+              <div>
+                <div class="fw-bold text-dark mb-0">{{ u.full_name }}</div>
+                <div class="extra-small text-muted">{{ u.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td><code>{{ u.username }}</code></td>
+          <td>
+            {% if u.role == 'SuperAdmin' %}
+              <span class="badge bg-primary"><i class="bi bi-shield-check me-1"></i> Super Admin</span>
+            {% else %}
+              <span class="badge bg-info-subtle text-info border border-info-subtle"><i class="bi bi-person me-1"></i> Faculty / User</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if u.is_active %}
+              <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+            {% else %}
+              <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Deactivated</span>
+            {% endif %}
+          </td>
+          <td class="fw-bold text-center">{{ u.created_sessions|length }}</td>
+          <td><span class="small text-secondary">{{ u.created_at.strftime('%b %d, %Y') }}</span></td>
+          <td class="text-end">
+            <div class="dropdown">
+              <button class="btn btn-sm btn-light border" type="button" data-bs-toggle="dropdown">
+                <i class="bi bi-three-dots-vertical"></i>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                {% if u.id != current_user.id %}
+                <li>
+                  <form method="POST" action="{{ url_for('toggle_user_status', user_id=u.id) }}">
+                    <button type="submit" class="dropdown-item">
+                      {% if u.is_active %}
+                        <i class="bi bi-person-x me-2 text-warning"></i> Deactivate Account
+                      {% else %}
+                        <i class="bi bi-person-check me-2 text-success"></i> Activate Account
+                      {% endif %}
+                    </button>
+                  </form>
+                </li>
+                <li>
+                  <form method="POST" action="{{ url_for('resend_user_credentials', user_id=u.id) }}">
+                    <button type="submit" class="dropdown-item"><i class="bi bi-envelope-at me-2 text-primary"></i> Reset & Email Password</button>
+                  </form>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                  <form id="delete-user-form-{{ u.id }}" method="POST" action="{{ url_for('delete_user', user_id=u.id) }}">
+                    <button type="button" class="dropdown-item text-danger" onclick="confirmDelete('delete-user-form-{{ u.id }}', 'User Account')">
+                      <i class="bi bi-trash me-2"></i> Delete User
+                    </button>
+                  </form>
+                </li>
+                {% else %}
+                <li><span class="dropdown-item text-muted disabled"><i class="bi bi-info-circle me-2"></i> Your Current Account</span></li>
+                {% endif %}
+              </ul>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal: Create New User -->
+<div class="modal fade" id="createUserModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content glass-card border-0">
+      <form method="POST" action="{{ url_for('create_user') }}">
+        <div class="modal-header border-bottom">
+          <h5 class="modal-title fw-bold text-dark"><i class="bi bi-person-plus text-primary me-2"></i>Create New User</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Full Name <span class="text-danger">*</span></label>
+            <input type="text" name="full_name" class="form-control" placeholder="e.g. Prof. David Miller" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Username <span class="text-danger">*</span></label>
+            <input type="text" name="username" class="form-control" placeholder="e.g. david_miller" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Email Address <span class="text-danger">*</span></label>
+            <input type="email" name="email" class="form-control" placeholder="e.g. david@institute.edu" required>
+            <span class="extra-small text-muted">Login username and password will be dispatched to this email.</span>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Role & Access Level <span class="text-danger">*</span></label>
+            <select name="role" class="form-select">
+              <option value="Faculty" selected>Faculty / Standard User (Manages Own Sessions)</option>
+              <option value="SuperAdmin">Super Administrator (Full System Access)</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <div class="d-flex align-items-center justify-content-between mb-1">
+              <label class="form-label fw-semibold small mb-0">Initial Password</label>
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none extra-small" onclick="generateRandomPassword()">
+                <i class="bi bi-shuffle me-1"></i> Auto-Generate
+              </button>
+            </div>
+            <input type="text" id="userPasswordInput" name="password" class="form-control font-monospace" placeholder="Leave empty for auto-generated password">
+          </div>
+        </div>
+
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary-custom">
+            <i class="bi bi-send me-1"></i> Create User & Send Credentials
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function generateRandomPassword() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$";
+  let pwd = "";
+  for (let i = 0; i < 10; i++) {
+    pwd += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  document.getElementById('userPasswordInput').value = pwd;
+}
+</script>
+{% endblock %}

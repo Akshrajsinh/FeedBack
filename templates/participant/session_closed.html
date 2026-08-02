@@ -1,0 +1,25 @@
+{% extends "layouts/participant_base.html" %}
+
+{% block title %}Session Closed • {{ session.title }}{% endblock %}
+
+{% block participant_content %}
+<div class="card glass-card border-0 shadow-lg p-4 p-md-5 text-center">
+  <div class="mb-3">
+    <div class="d-inline-flex align-items-center justify-content-center bg-secondary text-white rounded-circle shadow" style="width: 70px; height: 70px; font-size: 2.2rem;">
+      <i class="bi bi-lock-fill"></i>
+    </div>
+  </div>
+
+  <h4 class="fw-bold text-dark mb-2">Feedback Session Closed</h4>
+  <p class="text-muted small mb-4">This evaluation session has ended and is no longer accepting new participant responses.</p>
+
+  <div class="bg-light p-3 rounded-4 border text-start mb-4" style="max-width: 440px; margin: 0 auto;">
+    <div class="extra-small">
+      <span class="text-muted">Session:</span>
+      <div class="fw-bold text-dark fs-6">{{ session.title }}</div>
+      <span class="text-muted">Faculty:</span>
+      <div class="fw-semibold text-secondary">{{ session.faculty_name }}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

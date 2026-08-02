@@ -1,0 +1,55 @@
+{% extends "layouts/admin_base.html" %}
+
+{% block page_title %}Faculty Performance Analytics{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h5 class="fw-bold mb-1">Faculty Feedback Performance</h5>
+    <p class="text-muted small mb-0">Comparative evaluation score index across all faculty members</p>
+  </div>
+</div>
+
+<div class="glass-card p-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle datatable-custom">
+      <thead class="table-light">
+        <tr>
+          <th>Faculty Member</th>
+          <th>Total Sessions</th>
+          <th>Total Responses</th>
+          <th>Average Feedback Score</th>
+          <th>Performance Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in faculties %}
+        {% set avg = f.avg_score if f.avg_score else 0.0 %}
+        <tr>
+          <td class="fw-bold text-dark">
+            <i class="bi bi-person-circle text-primary me-2"></i>{{ f.faculty_name }}
+          </td>
+          <td class="fw-semibold">{{ f.total_sessions }}</td>
+          <td class="fw-bold text-secondary">{{ f.total_responses }}</td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <span class="fw-extrabold text-primary fs-6">{{ "%.1f"|format(avg) }}%</span>
+              <div class="progress flex-grow-1" style="height: 6px; min-width: 80px;">
+                <div class="progress-bar bg-primary" style="width: {{ avg }}%;"></div>
+              </div>
+            </div>
+          </td>
+          <td>
+            {% if avg >= 81 %}<span class="badge bg-success">Excellent</span>
+            {% elif avg >= 61 %}<span class="badge bg-primary">Good</span>
+            {% elif avg >= 41 %}<span class="badge bg-warning text-dark">Average</span>
+            {% else %}<span class="badge bg-danger">Needs Improvement</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

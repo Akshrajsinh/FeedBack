@@ -1,0 +1,110 @@
+{% extends "layouts/admin_base.html" %}
+
+{% block page_title %}{% if session %}Edit Session{% else %}Create New Feedback Session{% endif %}{% endblock %}
+
+{% block admin_content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+    <div class="glass-card p-4 p-md-5">
+      <div class="d-flex align-items-center justify-content-between mb-4 pb-3 border-bottom">
+        <div>
+          <h5 class="fw-bold mb-1 text-dark">
+            {% if session %}Edit Session: {{ session.title }}{% else %}New Feedback Session Configuration{% endif %}
+          </h5>
+          <p class="text-muted small mb-0">Fill in the session details to auto-generate a unique QR code</p>
+        </div>
+        <a href="{{ url_for('admin_sessions') }}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-arrow-left me-1"></i> Back
+        </a>
+      </div>
+
+      <form method="POST" action="{% if session %}{{ url_for('edit_session', session_id=session.id) }}{% else %}{{ url_for('create_session') }}{% endif %}">
+        <div class="row g-3">
+          <div class="col-md-8">
+            <label class="form-label fw-semibold small">Session Title <span class="text-danger">*</span></label>
+            <input type="text" name="title" class="form-control" placeholder="e.g. Advanced Machine Learning Workshop" value="{{ session.title if session else '' }}" required>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Event / Program Name <span class="text-danger">*</span></label>
+            <input type="text" name="event_name" class="form-control" placeholder="e.g. Tech Vision Seminar 2026" value="{{ session.event_name if session else '' }}" required>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Faculty / Speaker Name <span class="text-danger">*</span></label>
+            <input type="text" name="faculty_name" class="form-control" placeholder="e.g. Dr. Alan Turing" value="{{ session.faculty_name if session else '' }}" required>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Subject / Course <span class="text-danger">*</span></label>
+            <input type="text" name="subject" class="form-control" placeholder="e.g. Artificial Intelligence" value="{{ session.subject if session else '' }}" required>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Department <span class="text-danger">*</span></label>
+            <input type="text" name="department" list="departmentOptions" class="form-control" placeholder="Select or type new department..." value="{{ session.department if session else '' }}" required>
+            <datalist id="departmentOptions">
+              <option value="Computer Science"></option>
+              <option value="Information Technology"></option>
+              <option value="Electrical Engineering"></option>
+              <option value="Mechanical Engineering"></option>
+              <option value="Civil Engineering"></option>
+              <option value="Chemical Engineering"></option>
+              <option value="Biotechnology"></option>
+              <option value="Business Administration"></option>
+              <option value="Humanities & Sciences"></option>
+            </datalist>
+            <div class="form-text extra-small">Choose from list or type any new department.</div>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Semester <span class="text-danger">*</span></label>
+            <input type="text" name="semester" class="form-control" placeholder="e.g. Semester 6" value="{{ session.semester if session else 'Semester 6' }}" required>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Venue / Hall <span class="text-danger">*</span></label>
+            <input type="text" name="venue" class="form-control" placeholder="e.g. Auditorium Hall A" value="{{ session.venue if session else '' }}" required>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Session Date <span class="text-danger">*</span></label>
+            <input type="date" name="session_date" class="form-control" value="{{ session.session_date.strftime('%Y-%m-%d') if session else '' }}" required>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Start Time <span class="text-danger">*</span></label>
+            <input type="text" name="start_time" class="form-control" placeholder="e.g. 10:00 AM" value="{{ session.start_time if session else '10:00 AM' }}" required>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">End Time <span class="text-danger">*</span></label>
+            <input type="text" name="end_time" class="form-control" placeholder="e.g. 12:30 PM" value="{{ session.end_time if session else '12:30 PM' }}" required>
+          </div>
+
+          <div class="col-md-8">
+            <label class="form-label fw-semibold small">Description / Objective</label>
+            <textarea name="description" class="form-control" rows="3" placeholder="Brief outline of the feedback session...">{{ session.description if session else '' }}</textarea>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Session Status</label>
+            <select name="status" class="form-select">
+              <option value="Active" {% if not session or session.status == 'Active' %}selected{% endif %}>Active (Accepting Feedback)</option>
+              <option value="Closed" {% if session and session.status == 'Closed' %}selected{% endif %}>Closed</option>
+              <option value="Draft" {% if session and session.status == 'Draft' %}selected{% endif %}>Draft</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-3 mt-4 pt-3 border-top">
+          <a href="{{ url_for('admin_sessions') }}" class="btn btn-light">Cancel</a>
+          <button type="submit" class="btn btn-primary-custom px-4">
+            <i class="bi bi-check-lg me-1"></i> Save & Continue to Questions
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
