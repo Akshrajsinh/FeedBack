@@ -3,12 +3,34 @@
  */
 
 document.addEventListener('DOMContentLoaded', function() {
-  // Mobile Sidebar Toggle
+  // Mobile & Tablet Sidebar Toggle with Backdrop
   const sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
   const sidebar = document.getElementById('sidebar');
+  let backdrop = document.querySelector('.sidebar-backdrop');
+
   if (sidebarToggleBtn && sidebar) {
-    sidebarToggleBtn.addEventListener('click', function() {
+    if (!backdrop) {
+      backdrop = document.createElement('div');
+      backdrop.className = 'sidebar-backdrop';
+      document.body.appendChild(backdrop);
+    }
+
+    function toggleSidebar() {
       sidebar.classList.toggle('show');
+      backdrop.classList.toggle('show');
+    }
+
+    sidebarToggleBtn.addEventListener('click', toggleSidebar);
+    backdrop.addEventListener('click', toggleSidebar);
+
+    // Auto-close sidebar on mobile when navigating
+    document.querySelectorAll('.sidebar .nav-link-custom').forEach(link => {
+      link.addEventListener('click', () => {
+        if (window.innerWidth < 992) {
+          sidebar.classList.remove('show');
+          backdrop.classList.remove('show');
+        }
+      });
     });
   }
 
