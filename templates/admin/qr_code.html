@@ -26,7 +26,7 @@
 
         <!-- QR Code Image -->
         <div class="p-3 bg-light rounded-3 d-inline-block border mb-3">
-          <img src="{{ url_for('static', filename=session.qr_image_path) }}" alt="Session QR Code" class="img-fluid" style="width: 240px; height: 240px;">
+          <img src="{{ qr_data_uri or url_for('static', filename=session.qr_image_path) }}" alt="Session QR Code" class="img-fluid" style="width: 240px; height: 240px;">
         </div>
 
         <div class="text-secondary extra-small fw-semibold">
@@ -47,7 +47,7 @@
 
       <!-- Quick Action Buttons -->
       <div class="d-flex flex-wrap align-items-center justify-content-center gap-3 no-print">
-        <a href="{{ url_for('static', filename=session.qr_image_path) }}" download="QR_{{ session.session_code }}.png" class="btn btn-outline-primary">
+        <a href="{{ qr_data_uri or url_for('static', filename=session.qr_image_path) }}" download="QR_{{ session.session_code }}.png" class="btn btn-outline-primary">
           <i class="bi bi-download me-1"></i> Download PNG
         </a>
 

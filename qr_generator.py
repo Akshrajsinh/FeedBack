@@ -47,3 +47,26 @@ def generate_session_qr(session_token, base_url="http://127.0.0.1:5000", output_
     
     relative_png_path = f"qr/{png_filename}"
     return relative_png_path
+
+def get_qr_data_uri(session_token, base_url="http://127.0.0.1:5000"):
+    """
+    Generates inline base64 Data URI for QR code (Vercel Serverless Compatible).
+    """
+    import io
+    import base64
+    session_url = f"{base_url.rstrip('/')}/participant/session/{session_token}"
+    qr_png = qrcode.QRCode(
+        version=1,
+        error_correction=qrcode.constants.ERROR_CORRECT_H,
+        box_size=10,
+        border=3,
+    )
+    qr_png.add_data(session_url)
+    qr_png.make(fit=True)
+    img_png = qr_png.make_image(fill_color="#2563EB", back_color="white").convert('RGB')
+    
+    buffered = io.BytesIO()
+    img_png.save(buffered, format="PNG")
+    img_str = base64.b64encode(buffered.getvalue()).decode('utf-8')
+    return f"data:image/png;base64,{img_str}"
+

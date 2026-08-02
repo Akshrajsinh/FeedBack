@@ -9,7 +9,7 @@ from sqlalchemy import func, desc, or_, and_
 from config import Config
 from models import db, Admin, Session, Question, QuestionOption, Participant, Feedback, FeedbackAnswer, Setting, AuditLog
 from auth import auth_bp, login_manager, log_audit
-from qr_generator import generate_session_qr
+from qr_generator import generate_session_qr, get_qr_data_uri
 from reports import generate_pdf_report, export_feedbacks_to_excel, export_feedbacks_to_csv
 from email_service import send_user_credentials_email, send_test_smtp_email, get_smtp_host_for_email
 
@@ -38,8 +38,44 @@ with app.app_context():
             admin.set_password('admin123')
             db.session.add(admin)
             db.session.commit()
+
+        # Seed initial session #1 if database has no sessions yet
+        if not Session.query.first():
+            admin_user = Admin.query.first()
+            if admin_user:
+                token = secrets.token_urlsafe(12)
+                demo_session = Session(
+                    session_code="SESS-101",
+                    token=token,
+                    title="Advanced Machine Learning & Neural Networks",
+                    event_name="Tech Vision Seminar 2026",
+                    faculty_name="Dr. Alan Turing",
+                    subject="Artificial Intelligence",
+                    department="Computer Science",
+                    semester="Semester 6",
+                    venue="Auditorium Hall A",
+                    session_date=date.today(),
+                    start_time="10:00 AM",
+                    end_time="12:30 PM",
+                    description="Interactive session covering machine learning, deep neural networks, and live feedback.",
+                    status="Active",
+                    created_by_id=admin_user.id
+                )
+                db.session.add(demo_session)
+                db.session.commit()
+                
+                default_qs = [
+                    ("How clear were the explanations and presentation materials?", "rating_star", True, 1),
+                    ("How engaging and knowledgeable was the speaker?", "rating_emoji", True, 2),
+                    ("Was the session well-structured and delivered on schedule?", "yes_no", True, 3),
+                    ("Any suggestions or additional feedback?", "paragraph", False, 4)
+                ]
+                for q_t, q_tp, req, sort_i in default_qs:
+                    db.session.add(Question(session_id=demo_session.id, question_text=q_t, question_type=q_tp, is_required=req, sort_order=sort_i))
+                db.session.commit()
     except Exception as init_err:
         app.logger.warning(f"Startup initialization notice: {init_err}")
+
 
 
 # Context processor for global settings
@@ -613,16 +649,18 @@ def api_reorder_questions():
 @app.route('/admin/sessions/<int:session_id>/qr')
 @login_required
 def view_qr_code(session_id):
-    sess_obj = Session.query.get_or_404(session_id)
+    sess_obj = Session.query.get(session_id)
+    if not sess_obj:
+        flash(f"Session #{session_id} was not found. Please select or create a session.", "warning")
+        return redirect(url_for('admin_sessions'))
+        
     if not check_session_permission(sess_obj):
         return redirect(url_for('admin_sessions'))
         
-    if not sess_obj.qr_image_path:
-        sess_obj.qr_image_path = generate_session_qr(sess_obj.token, request.host_url, os.path.join(app.root_path, Config.QR_FOLDER))
-        db.session.commit()
-        
+    qr_data_uri = get_qr_data_uri(sess_obj.token, request.host_url)
     session_url = url_for('participant_welcome', token=sess_obj.token, _external=True)
-    return render_template('admin/qr_code.html', session=sess_obj, session_url=session_url)
+    return render_template('admin/qr_code.html', session=sess_obj, session_url=session_url, qr_data_uri=qr_data_uri)
+
 
 @app.route('/admin/sessions/<int:session_id>/qr/regenerate', methods=['POST'])
 @login_required
