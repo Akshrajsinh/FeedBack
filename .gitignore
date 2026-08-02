@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+.vercel
+*.db
+static/qr/*.png
+static/qr/*.svg
+static/uploads/*
+!static/uploads/.gitkeep
+!static/qr/.gitkeep

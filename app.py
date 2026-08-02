@@ -21,6 +21,27 @@ db.init_app(app)
 login_manager.init_app(app)
 app.register_blueprint(auth_bp)
 
+# Production Startup: Ensure directories, tables, and admin seed exist on deployment
+with app.app_context():
+    try:
+        os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+        os.makedirs(app.config['QR_FOLDER'], exist_ok=True)
+        db.create_all()
+        # Seed initial admin account if database is freshly initialized
+        if not Admin.query.first():
+            admin = Admin(
+                username='admin',
+                email='admin@institute.edu',
+                full_name='System Administrator',
+                role='SuperAdmin'
+            )
+            admin.set_password('admin123')
+            db.session.add(admin)
+            db.session.commit()
+    except Exception as init_err:
+        app.logger.warning(f"Startup initialization notice: {init_err}")
+
+
 # Context processor for global settings
 @app.context_processor
 def inject_global_settings():
@@ -1123,7 +1144,10 @@ def not_found_error(error):
 @app.errorhandler(500)
 def internal_error(error):
     db.session.rollback()
+    import traceback
+    app.logger.error(f"500 Internal Server Error: {str(error)}\n{traceback.format_exc()}")
     return render_template('500.html'), 500
+
 
 
 if __name__ == '__main__':
