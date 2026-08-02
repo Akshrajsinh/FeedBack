@@ -13,7 +13,7 @@ from qr_generator import generate_session_qr
 from reports import generate_pdf_report, export_feedbacks_to_excel, export_feedbacks_to_csv
 from email_service import send_user_credentials_email, send_test_smtp_email, get_smtp_host_for_email
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder='static', static_url_path='/static')
 app.config.from_object(Config)
 
 # Initialize Extensions
