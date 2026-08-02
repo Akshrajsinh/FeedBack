@@ -67,15 +67,16 @@
 </div>
 
 <!-- Secondary Metrics Cards Row -->
+<!-- Secondary Metrics Cards Row -->
 <div class="row g-3 mb-4">
-  <div class="col-md-4">
+  <div class="col-12 col-md-4">
     <div class="glass-card p-3 d-flex align-items-center gap-3">
-      <div class="bg-success text-white rounded-3 p-3">
+      <div class="bg-success text-white rounded-3 p-3 flex-shrink-0">
         <i class="bi bi-trophy-fill fs-3"></i>
       </div>
-      <div>
+      <div class="overflow-hidden">
         <span class="text-muted extra-small uppercase fw-bold">Highest Rated Session</span>
-        <h6 class="fw-bold mb-0 text-truncate" style="max-width: 220px;">
+        <h6 class="fw-bold mb-0 text-truncate">
           {{ highest_session[0] if highest_session else 'N/A' }}
         </h6>
         <span class="text-success fw-bold small">{{ "%.1f"|format(highest_session[1]) if highest_session else '0.0' }}% Rating</span>
@@ -83,14 +84,14 @@
     </div>
   </div>
 
-  <div class="col-md-4">
+  <div class="col-12 col-md-4">
     <div class="glass-card p-3 d-flex align-items-center gap-3">
-      <div class="bg-warning text-white rounded-3 p-3">
+      <div class="bg-warning text-white rounded-3 p-3 flex-shrink-0">
         <i class="bi bi-exclamation-triangle-fill fs-3"></i>
       </div>
-      <div>
+      <div class="overflow-hidden">
         <span class="text-muted extra-small uppercase fw-bold">Lowest Rated Session</span>
-        <h6 class="fw-bold mb-0 text-truncate" style="max-width: 220px;">
+        <h6 class="fw-bold mb-0 text-truncate">
           {{ lowest_session[0] if lowest_session else 'N/A' }}
         </h6>
         <span class="text-warning fw-bold small">{{ "%.1f"|format(lowest_session[1]) if lowest_session else '0.0' }}% Rating</span>
@@ -98,14 +99,14 @@
     </div>
   </div>
 
-  <div class="col-md-4">
+  <div class="col-12 col-md-4">
     <div class="glass-card p-3 d-flex align-items-center gap-3">
-      <div class="bg-primary text-white rounded-3 p-3">
+      <div class="bg-primary text-white rounded-3 p-3 flex-shrink-0">
         <i class="bi bi-qr-code fs-3"></i>
       </div>
-      <div>
+      <div class="overflow-hidden">
         <span class="text-muted extra-small uppercase fw-bold">Total QR Codes Generated</span>
-        <h5 class="fw-bold mb-0">{{ total_qr_generated }} Active QRs</h5>
+        <h5 class="fw-bold mb-0 text-truncate">{{ total_qr_generated }} Active QRs</h5>
         <span class="text-primary fw-semibold small">Ready for Scan</span>
       </div>
     </div>
@@ -114,24 +115,24 @@
 
 <!-- Interactive Charts Grid -->
 <div class="row g-4 mb-4">
-  <div class="col-lg-8">
-    <div class="glass-card p-4 h-100">
+  <div class="col-12 col-lg-8">
+    <div class="glass-card p-3 p-md-4 h-100">
       <div class="d-flex align-items-center justify-content-between mb-3">
         <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-graph-up text-primary me-2"></i>Daily Feedback Submission Trend</h6>
         <span class="badge bg-light text-secondary border">Last 7 Days</span>
       </div>
-      <div style="height: 280px;">
+      <div class="chart-container-wrapper" style="height: 260px;">
         <canvas id="dailyFeedbackChart"></canvas>
       </div>
     </div>
   </div>
 
-  <div class="col-lg-4">
-    <div class="glass-card p-4 h-100">
+  <div class="col-12 col-lg-4">
+    <div class="glass-card p-3 p-md-4 h-100">
       <div class="d-flex align-items-center justify-content-between mb-3">
         <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-pie-chart-fill text-primary me-2"></i>Satisfaction Breakdown</h6>
       </div>
-      <div style="height: 280px;">
+      <div class="chart-container-wrapper" style="height: 260px;">
         <canvas id="satisfactionPieChart"></canvas>
       </div>
     </div>
@@ -139,24 +140,25 @@
 </div>
 
 <div class="row g-4 mb-4">
-  <div class="col-lg-6">
-    <div class="glass-card p-4">
+  <div class="col-12 col-lg-6">
+    <div class="glass-card p-3 p-md-4">
       <h6 class="fw-bold mb-3 text-dark"><i class="bi bi-person-badge-fill text-primary me-2"></i>Top Faculty Ratings</h6>
-      <div style="height: 250px;">
+      <div class="chart-container-wrapper" style="height: 240px;">
         <canvas id="facultyPerformanceChart"></canvas>
       </div>
     </div>
   </div>
 
-  <div class="col-lg-6">
-    <div class="glass-card p-4">
+  <div class="col-12 col-lg-6">
+    <div class="glass-card p-3 p-md-4">
       <h6 class="fw-bold mb-3 text-dark"><i class="bi bi-building-fill text-primary me-2"></i>Department Performance Comparison</h6>
-      <div style="height: 250px;">
+      <div class="chart-container-wrapper" style="height: 240px;">
         <canvas id="deptPerformanceChart"></canvas>
       </div>
     </div>
   </div>
 </div>
+
 
 <!-- Recent Sessions Table -->
 <div class="glass-card p-4">
